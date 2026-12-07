@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ボーカルdB" />
+  <title>ボーカル声量メーター</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div class="title">VOCAL VOLUME METER</div>
+      <div class="badge" id="modeBadge">シンプル測定</div>
+    </div>
+
+    <!-- モード切り替えタブ -->
+    <div class="mode-switcher">
+      <button class="mode-btn active" id="btnModeSimple">シンプル測定</button>
+      <button class="mode-btn" id="btnModeFull">フル機能（伴奏・履歴）</button>
+    </div>
+
+    <!-- メインのdB数値（共通） -->
+    <div class="meter-main">
+      <div class="db-row">
+        <div class="db-num" id="dbValue">--</div>
+        <div class="db-unit">dB</div>
+      </div>
+      <div class="vocal-stage" id="stageText">スタートを押して声を出してください</div>
+    </div>
+
+    <!-- 【シンプルモード専用】横ゲージ＆最大声量 -->
+    <div id="simpleView">
+      <div class="gauge-area">
+        <div class="gauge-wrap">
+          <div class="gauge-bar" id="gaugeBar"></div>
+          <div class="target-marker" id="targetMarker"></div>
+        </div>
+        <div class="gauge-scale">
+          <span>35</span>
+          <span>55</span>
+          <span>75</span>
+          <span>95+ dB</span>
+        </div>
+      </div>
+
+      <div class="peak-box">
+        <span>今回の最大声量</span>
+        <strong id="simpleMaxDb">--</strong>
+      </div>
+    </div>
+
+    <!-- 【フル機能モード専用】グラフ＆3指標スタッツ -->
+    <div id="fullViewTop" class="hidden">
+      <div class="graph-tabs">
+        <button class="tab-btn active" id="tabLive">リアルタイム波形</button>
+        <button class="tab-btn" id="tabFull">1曲全体グラフ</button>
+      </div>
+
+      <div class="graph-wrap">
+        <div class="graph-label" id="graphLabel">直近の声量の波（ピンク線＝目標）</div>
+        <canvas id="waveCanvas"></canvas>
+      </div>
+
+      <div class="stats">
+        <div class="stat-box">
+          <div class="stat-label">最大声量</div>
+          <div class="stat-val" id="maxDb">--</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">歌唱平均</div>
+          <div class="stat-val" id="avgDb">--</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">抑揚幅(差)</div>
+          <div class="stat-val" id="rangeDb">--</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 操作ボタン（共通） -->
+    <div class="controls">
+      <button id="toggleBtn" class="btn-primary">測定スタート</button>
+      <button id="resetBtn" class="btn-reset">リセット</button>
+    </div>
+
+    <!-- 【フル機能モード専用】伴奏プレイヤー＆履歴・CSV -->
+    <div id="fullViewBottom" class="hidden">
+      <div class="player-box">
+        <div class="player-head">
+          <div class="player-title">🎵 伴奏（カラオケ音源）</div>
+          <label class="file-label" for="audioFile">曲を選ぶ</label>
+          <input type="file" id="audioFile" accept="audio/*" />
+        </div>
+        <div class="track-name" id="trackName">音源未選択（MP3 / M4A / WAV対応）</div>
+        <div class="player-controls">
+          <button id="playPauseBtn" class="btn-play" disabled>再生</button>
+          <input type="range" id="seekBar" class="seek-bar" min="0" max="100" value="0" disabled />
+          <div class="time-text" id="timeDisplay">0:00</div>
+        </div>
+        <div class="vol-row">
+          <span>伴奏音量</span>
+          <input type="range" id="bgmVol" min="0" max="1" step="0.05" value="0.7" />
+        </div>
+        <audio id="bgmAudio" playsinline></audio>
+      </div>
+
+      <div class="history-box">
+        <div class="history-head">
+          <div class="history-title">📊 練習履歴・CSV出力</div>
+        </div>
+        <div class="save-row">
+          <input type="text" id="songTitleInput" class="song-input" placeholder="曲名・メモを入力（任意）" />
+          <button id="saveHistoryBtn" class="btn-save">記録を保存</button>
+        </div>
+        <div class="csv-actions">
+          <button id="exportSummaryCsv" class="btn-csv">📥 履歴一覧CSV出力</button>
+          <button id="exportDetailCsv" class="btn-csv">📈 今回の推移CSV出力</button>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </div>
+
+    <!-- 設定スライダー（共通） -->
+    <div class="settings">
+      <div class="setting-row">
+        <div class="setting-head">
+          <span>目標ライン</span>
+          <strong><span id="targetVal">78</span> dB</strong>
+        </div>
+        <input type="range" id="targetSlider" min="55" max="95" value="78" />
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-head">
+          <span>マイク感度補正（静かな部屋で35〜40dB目安）</span>
+          <strong><span id="offsetVal">95</span> dB</strong>
+        </div>
+        <input type="range" id="offsetSlider" min="65" max="120" value="95" />
+      </div>
+    </div>
+
+    <div class="error" id="errMsg"></div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
