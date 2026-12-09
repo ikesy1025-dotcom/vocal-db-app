@@ -6,13 +6,16 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ボーカルdB" />
-  <title>ボーカル声量メーター</title>
+  <title>ボーカル声量＆音域メーター</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="card">
     <div class="header">
-      <div class="title">VOCAL VOLUME METER</div>
+      <div class="title">VOCAL VOLUME & PITCH</div>
       <div class="badge" id="modeBadge">シンプル測定</div>
     </div>
 
@@ -29,6 +32,20 @@
         <div class="db-unit">dB</div>
       </div>
       <div class="vocal-stage" id="stageText">スタートを押して声を出してください</div>
+
+      <!-- リアルタイム音程＆音域パネル（共通） -->
+      <div class="pitch-panel">
+        <div class="pitch-box">
+          <span class="pitch-label">現在の音程</span>
+          <strong class="pitch-now" id="pitchNow">--</strong>
+          <span class="pitch-hz" id="pitchHz">-- Hz</span>
+        </div>
+        <div class="pitch-box">
+          <span class="pitch-label">今回の音域（最低〜最高）</span>
+          <strong class="pitch-range" id="pitchRange">-- 〜 --</strong>
+          <span class="pitch-hz" id="pitchSpan">音域幅: --</span>
+        </div>
+      </div>
     </div>
 
     <!-- 【シンプルモード専用】横ゲージ＆最大声量 -->
@@ -91,8 +108,8 @@
       <div class="player-box">
         <div class="player-head">
           <div class="player-title">🎵 伴奏（カラオケ音源）</div>
-          <label class="file-label" for="audioFile">曲を選ぶ</label>
-          <input type="file" id="audioFile" accept="audio/*" />
+          <label class="file-label" for="audioFile">ファイルから曲を選ぶ</label>
+          <input type="file" id="audioFile" accept=".mp3,.m4a,.wav,.aac,.flac,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav" />
         </div>
         <div class="track-name" id="trackName">音源未選択（MP3 / M4A / WAV対応）</div>
         <div class="player-controls">
@@ -103,6 +120,12 @@
         <div class="vol-row">
           <span>伴奏音量</span>
           <input type="range" id="bgmVol" min="0" max="1" step="0.05" value="0.7" />
+        </div>
+        <div class="player-note">
+          <strong>【iPhoneでの曲の選び方・仕様】</strong><br>
+          ・iOSの仕様上、ミュージック(iTunes)アプリ内の曲は直接選択できません。<br>
+          ・「ファイル」アプリ（iCloud Drive等）に保存した音楽ファイルを選択してください。<br>
+          ・ミュージックアプリの曲を流したい場合は、別アプリで再生したまま上の「測定スタート」を押してください（イヤホン推奨）。
         </div>
         <audio id="bgmAudio" playsinline></audio>
       </div>
@@ -148,3 +171,4 @@
   <script type="module" src="js/main.js"></script>
 </body>
 </html>
+

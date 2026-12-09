@@ -31,7 +31,6 @@ body {
   background: rgba(139, 92, 246, 0.2); color: #c4b5fd; font-weight: bold;
 }
 
-/* モード切り替えバー */
 .mode-switcher {
   display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
   background: var(--panel); padding: 5px; border-radius: 14px;
@@ -46,22 +45,34 @@ body {
   color: white; box-shadow: 0 2px 8px rgba(99, 102, 241, 0.4);
 }
 
-/* メイン数値 */
-.meter-main { text-align: center; margin: 6px 0 16px; }
+.meter-main { text-align: center; margin: 6px 0 14px; }
 .db-row { display: flex; justify-content: center; align-items: baseline; gap: 6px; }
 .db-num {
-  font-size: 4.8rem; font-weight: 800; line-height: 1;
+  font-size: 4.6rem; font-weight: 800; line-height: 1;
   font-variant-numeric: tabular-nums;
   background: linear-gradient(135deg, #38bdf8, #c084fc, #f472b6);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
 }
 .db-unit { font-size: 1.3rem; color: var(--sub); font-weight: bold; }
 .vocal-stage {
-  margin-top: 8px; font-size: 1rem; font-weight: 700;
+  margin-top: 6px; font-size: 0.98rem; font-weight: 700;
   height: 1.5em; color: #38bdf8;
 }
 
-/* シンプルモード用ゲージ */
+.pitch-panel {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  margin-top: 12px;
+}
+.pitch-box {
+  background: var(--panel); padding: 10px 8px; border-radius: 14px;
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  display: flex; flex-direction: column; align-items: center;
+}
+.pitch-label { font-size: 0.68rem; color: var(--sub); }
+.pitch-now { font-size: 1.15rem; color: #38bdf8; margin: 3px 0 1px; }
+.pitch-range { font-size: 0.98rem; color: #c084fc; margin: 4px 0 2px; }
+.pitch-hz { font-size: 0.7rem; color: #64748b; font-variant-numeric: tabular-nums; }
+
 .gauge-area { margin-bottom: 16px; }
 .gauge-wrap {
   position: relative; width: 100%; height: 28px;
@@ -89,7 +100,6 @@ body {
 }
 .peak-box strong { font-size: 1.25rem; color: #f8fafc; }
 
-/* フル機能用グラフ切り替えタブ */
 .graph-tabs { display: flex; gap: 6px; margin-bottom: 6px; }
 .tab-btn {
   flex: 1; padding: 7px; font-size: 0.75rem; border-radius: 8px;
@@ -97,7 +107,6 @@ body {
 }
 .tab-btn.active { background: #6366f1; color: white; }
 
-/* フル機能用グラフ領域 */
 .graph-wrap {
   position: relative; width: 100%; height: 140px;
   background: var(--panel); border-radius: 16px; overflow: hidden;
@@ -109,7 +118,6 @@ canvas { width: 100%; height: 100%; display: block; }
   font-size: 0.68rem; color: var(--sub); pointer-events: none;
 }
 
-/* フル機能用スタッツ */
 .stats {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
   margin-bottom: 12px;
@@ -120,7 +128,6 @@ canvas { width: 100%; height: 100%; display: block; }
 .stat-label { font-size: 0.7rem; color: var(--sub); }
 .stat-val { font-size: 1.1rem; font-weight: 800; margin-top: 2px; color: #f1f5f9; }
 
-/* メインボタン */
 .controls { display: flex; gap: 8px; margin-bottom: 14px; }
 button {
   border: none; border-radius: 12px; font-weight: 700; cursor: pointer;
@@ -137,7 +144,6 @@ button:active { transform: scale(0.98); }
   background: #1e293b; color: #cbd5e1;
 }
 
-/* 伴奏プレイヤー */
 .player-box {
   background: var(--panel); border-radius: 16px; padding: 14px;
   margin-bottom: 12px; border: 1px solid rgba(56, 189, 248, 0.25);
@@ -170,8 +176,14 @@ button:active { transform: scale(0.98); }
   display: flex; align-items: center; gap: 8px; font-size: 0.74rem; color: var(--sub);
 }
 .vol-row input { flex: 1; accent-color: #38bdf8; }
+.player-note {
+  margin-top: 10px; padding: 9px 10px;
+  background: rgba(56, 189, 248, 0.08);
+  border-left: 3px solid #38bdf8;
+  border-radius: 6px; font-size: 0.72rem; line-height: 1.5; color: #cbd5e1;
+}
+.player-note strong { color: #38bdf8; }
 
-/* 履歴・CSVセクション */
 .history-box {
   background: var(--panel); border-radius: 16px; padding: 14px;
   margin-bottom: 12px; border: 1px solid rgba(168, 85, 247, 0.25);
@@ -208,7 +220,6 @@ button:active { transform: scale(0.98); }
   background: transparent; color: #64748b; font-size: 0.9rem; padding: 4px 6px; margin-left: 6px;
 }
 
-/* 設定スライダー */
 .settings {
   background: var(--panel); border-radius: 14px; padding: 12px 14px;
   font-size: 0.78rem; color: var(--sub);

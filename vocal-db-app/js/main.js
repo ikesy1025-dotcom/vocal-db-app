@@ -14,6 +14,10 @@ const fullViewBottom = document.getElementById("fullViewBottom");
 // 共通DOM
 const dbEl = document.getElementById("dbValue");
 const stageEl = document.getElementById("stageText");
+const pitchNowEl = document.getElementById("pitchNow");
+const pitchHzEl = document.getElementById("pitchHz");
+const pitchRangeEl = document.getElementById("pitchRange");
+const pitchSpanEl = document.getElementById("pitchSpan");
 const toggleBtn = document.getElementById("toggleBtn");
 const resetBtn = document.getElementById("resetBtn");
 const targetSlider = document.getElementById("targetSlider");
@@ -61,12 +65,32 @@ let currentMode = "simple"; // "simple" | "full"
 let rafId = null;
 let maxDb = 0;
 let minSingDb = Infinity;
-let singSamples = [];
+let singSamples = new Array();
 let startTime = 0;
 let lastLogTime = 0;
 
+// 音域トラッキング用（誤検出防止のため同じ音程が3フレーム連続したときに確定）
+let minPitch = null;
+let maxPitch = null;
+let lastMidi = null;
+let sameMidiCount = 0;
+let latestNoteStr = "";
+
 function dbToPercent(db) {
   return Math.min(100, Math.max(0, ((db - 35) / 60) * 100));
+}
+
+function updatePitchRangeDisplay() {
+  if (!minPitch || !maxPitch) {
+    pitchRangeEl.textContent = "-- 〜 --";
+    pitchSpanEl.textContent = "音域幅: --";
+    return;
+  }
+  pitchRangeEl.textContent = `${minPitch.noteName} 〜 ${maxPitch.noteName}`;
+  const semitones = maxPitch.midi - minPitch.midi;
+  const oct = Math.floor(semitones / 12);
+  const semi = semitones % 12;
+  pitchSpanEl.textContent = `音域幅: ${oct}オクターブ + ${semi}音`;
 }
 
 // モード切り替え処理
@@ -86,7 +110,7 @@ function switchMode(mode) {
     simpleView.classList.add("hidden");
     fullViewTop.classList.remove("hidden");
     fullViewBottom.classList.remove("hidden");
-    graph.resize(); // 非表示から表示されたタイミングでCanvasサイズ再計算
+    graph.resize();
   }
 }
 
@@ -95,12 +119,36 @@ btnModeFull.addEventListener("click", () => switchMode("full"));
 
 // メイン測定ループ
 function updateLoop(now) {
-  const db = meter.getCurrentDb();
+  const { db, pitch } = meter.analyze();
   dbEl.textContent = db;
 
   const stage = AudioMeter.getVocalStage(db);
   stageEl.textContent = stage.text;
   stageEl.style.color = stage.color;
+
+  // 音程・音域の更新
+  if (pitch) {
+    pitchNowEl.textContent = pitch.karaokeLabel;
+    pitchHzEl.textContent = `${pitch.freq} Hz`;
+    latestNoteStr = pitch.noteName;
+
+    if (pitch.midi === lastMidi) {
+      sameMidiCount++;
+      if (sameMidiCount >= 3) {
+        if (!minPitch || pitch.midi < minPitch.midi) minPitch = pitch;
+        if (!maxPitch || pitch.midi > maxPitch.midi) maxPitch = pitch;
+        updatePitchRangeDisplay();
+      }
+    } else {
+      lastMidi = pitch.midi;
+      sameMidiCount = 1;
+    }
+  } else {
+     // 声が出ていない間も最後の表示は消さず、連続判定だけリセットする
+    latestNoteStr = "";
+    lastMidi = null;
+    sameMidiCount = 0;
+  }
 
   // シンプルモードのゲージ更新
   gaugeBar.style.width = dbToPercent(db) + "%";
@@ -109,20 +157,18 @@ function updateLoop(now) {
   graph.pushLive(db);
   if (now - lastLogTime >= 100) {
     const elapsedSec = Number(((now - startTime) / 1000).toFixed(1));
-    graph.pushSessionPoint(elapsedSec, db);
+    graph.pushSessionPoint(elapsedSec, db, latestNoteStr);
     lastLogTime = now;
   }
   if (currentMode === "full") {
     graph.draw();
   }
 
-  // 最大声量更新（シンプル表示用は常に更新）
   if (db > maxDb) {
     maxDb = db;
     simpleMaxEl.textContent = maxDb + " dB";
   }
 
-  // 歌唱統計（50dB以上）
   if (db >= 50) {
     if (db > maxDb) maxDb = db;
     maxEl.textContent = maxDb + " dB";
@@ -150,6 +196,8 @@ toggleBtn.addEventListener("click", async () => {
     toggleBtn.classList.remove("active");
     stageEl.textContent = "停止中";
     stageEl.style.color = "#94a3b8";
+    pitchNowEl.textContent = "--";
+    pitchHzEl.textContent = "-- Hz";
     gaugeBar.style.width = "0%";
     return;
   }
@@ -172,13 +220,21 @@ toggleBtn.addEventListener("click", async () => {
 resetBtn.addEventListener("click", () => {
   maxDb = 0;
   minSingDb = Infinity;
-  singSamples = [];
+  singSamples = new Array();
+  minPitch = null;
+  maxPitch = null;
+  lastMidi = null;
+  sameMidiCount = 0;
   startTime = performance.now();
   lastLogTime = 0;
+
   simpleMaxEl.textContent = "--";
   maxEl.textContent = "--";
   avgEl.textContent = "--";
   rangeEl.textContent = "--";
+  pitchNowEl.textContent = "--";
+  pitchHzEl.textContent = "-- Hz";
+  updatePitchRangeDisplay();
   graph.reset();
 });
 
@@ -195,7 +251,7 @@ tabFull.addEventListener("click", () => {
   graph.setMode("full");
 });
 
-// スライダー設定（両モードに同時反映）
+// スライダー設定
 targetSlider.addEventListener("input", () => {
   const val = Number(targetSlider.value);
   targetVal.textContent = val;
@@ -220,7 +276,9 @@ document.getElementById("saveHistoryBtn").addEventListener("click", () => {
     title: songTitleInput.value.trim(),
     max: maxDb,
     avg,
-    range
+    range,
+    minNote: minPitch ? minPitch.karaokeLabel : "--",
+    maxNote: maxPitch ? maxPitch.karaokeLabel : "--"
   });
 });
 
